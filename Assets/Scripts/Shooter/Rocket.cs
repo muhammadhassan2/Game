@@ -67,6 +67,7 @@ namespace Shooter
                 // Never go off on the player who fired it, or on the jeep they are sitting in.
                 if (!visualOnly && hit.collider.GetComponentInParent<PlayerController>() != null) continue;
                 if (!visualOnly && Vehicle.Local != null && hit.collider.GetComponentInParent<Vehicle>() == Vehicle.Local) continue;
+                if (!visualOnly && Chopper.Local != null && hit.collider.GetComponentInParent<Chopper>() == Chopper.Local) continue;
                 if (hit.distance >= nearest) continue;
                 nearest = hit.distance;
                 best = hit;

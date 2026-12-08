@@ -484,7 +484,7 @@ namespace Shooter
         }
 
         /// <summary>True while the player's hands are on something else: the building blueprint or a mounted gun.</summary>
-        public static bool HandsBusy => BuildController.Active || Vehicle.LocalOnGun || (PlayerController.Instance != null && PlayerController.Instance.Underwater);
+        public static bool HandsBusy => BuildController.Active || Vehicle.LocalOnGun || Chopper.Local != null || (PlayerController.Instance != null && PlayerController.Instance.Underwater);
 
         /// <summary>Lets other weapons (the jeep's mounted gun) show their shots to other players.</summary>
         public static void RaiseShot(Vector3 from, Vector3 to, bool pistol)

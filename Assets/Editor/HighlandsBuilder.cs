@@ -84,6 +84,11 @@ public static class HighlandsBuilder
         {
             BuildTrees(root, terrain);
             BuildSea(root);
+            // A helicopter to fly, on open ground beside the start.
+            Vector3 pad = new Vector3(-11f, 0f, 10f);
+            pad.y = terrain.SampleHeight(pad) + terrain.transform.position.y;
+            ShooterSceneBuilder.FlyableHelicopter(root, pad, 200f);
+
             float[,] parked = { { 126f, -84f, 200f }, { 104f, 60f, 40f }, { -56f, 141f, 300f }, { -131f, 50f, 110f }, { -144f, -146f, 20f } };
             for (int i = 0; i < parked.GetLength(0); i++)
             {
@@ -303,7 +308,7 @@ public static class HighlandsBuilder
             {
                 float x = Range(-half, half), z = Range(-half, half);
                 if (Mathf.Max(Mathf.Abs(x), Mathf.Abs(z)) < innerHalf) continue;
-                if (x * x + z * z < 16f * 16f) continue; // Keep the start clear.
+                if (x * x + z * z < 22f * 22f) continue; // Keep the start clear, with room for the helicopter's rotor.
                 float u = (x + Crop / 2f) / Crop, v = (z + Crop / 2f) / Crop;
                 if (data.GetSteepness(u, v) > 22f) continue;
                 // Trees stand in groups, with open ground between them to drive across.

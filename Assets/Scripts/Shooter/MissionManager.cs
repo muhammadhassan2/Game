@@ -366,6 +366,7 @@ namespace Shooter
                     "The sea is to the east, and Meridian's ships are anchored off the shore: a freighter bringing the stock in, with a warship and patrol boats to guard it. " +
                     "Walk into deep water and you swim. Swim to a patrol boat and press F to take it, or press E beside a big ship to climb aboard.\n\n" +
                     "Meridian flies armed drones over the open ground. They are easy to bring down, but they will find you first.\n\n" +
+                    "A captured helicopter stands beside the start: press F to fly it. Its nose follows your mouse; Space climbs, C descends, left mouse fires the cannon and R fires rockets. Land before you get out.\n\n" +
                     "It is too far to walk under fire. The jeep is parked beside you: press F to get in, drive with W A S D, " +
                     "and press X to swap to the mounted gun. Trees stand in groups, so use them for cover when you stop.",
                 debrief =
@@ -385,12 +386,12 @@ namespace Shooter
                     {
                         type = StepType.DestroyCaches, text = "Destroy the three supply caches", prompt = "Hold E to plant the charge",
                         points = new[] { new Vector2(110f, 65f), new Vector2(-50f, 145f), new Vector2(-125f, 55f) },
-                        radioOnStart = "Schedule copied. Three caches, marked for you. Take them one at a time and keep the jeep close.",
+                        radioOnStart = "Schedule copied. Three caches, marked for you. Heads up: they have put a gunship in the air. Shoot it down or keep moving.",
                     },
                     new Step
                     {
                         type = StepType.Reach, text = "Drive to the pickup point", radius = 7f, points = new[] { new Vector2(-150f, -140f) }, markerLabel = "PICKUP",
-                        radioOnStart = "All three are burning, and they have sent a gunship after you. Pickup is in the south-west. Use the jeep's gun on it, or outrun it!",
+                        radioOnStart = "All three are burning. Pickup is in the south-west. Go!",
                     },
                 },
             };
@@ -572,6 +573,7 @@ namespace Shooter
             LootManager.ClearAll();
             Vehicle.ResetAll();
             Boat.ResetAll();
+            Chopper.ResetAll();
             if (Killstreaks.Instance != null) Killstreaks.Instance.ResetStreak();
             foreach (Rocket rocket in FindObjectsByType<Rocket>()) Destroy(rocket.gameObject);
             waveGunship = null;
@@ -588,7 +590,7 @@ namespace Shooter
 
             EnemySpawner spawner = EnemySpawner.Instance;
             // On the highlands, the run to the pickup is made under a gunship.
-            if (highlands && step.type == StepType.Reach && spawner != null && Helicopter.Active == null) spawner.SpawnHelicopter(900f);
+            if (highlands && step.type == StepType.DestroyCaches && spawner != null && Helicopter.Active == null) spawner.SpawnHelicopter(900f);
             switch (step.type)
             {
                 case StepType.DestroyCaches:
@@ -794,12 +796,11 @@ namespace Shooter
                 game.ShowBanner("WAVE " + wave);
                 Effects.Play2D(Effects.KillClip, 0.6f, 0.6f);
 
-                if (wave % 5 == 0)
+                if (wave % 5 == 0 || wave == 3)
                 {
                     waveGunship = spawner.SpawnHelicopter(900f + wave * 100f);
                     Say("Gunship inbound! Get a roof over your head, or get on the jeep's gun and bring it down.");
                 }
-                else if (wave == 3) Say("Drones in the air. They are fragile, so shoot them down before they pin you.");
                 else if (wave == 4) Say("They are sending heavier men now. Aim for the head, and take what they drop.");
                 else if (wave == 6) Say("Snipers in the trees. Watch for the red beam and keep moving.");
                 return;
@@ -1199,7 +1200,7 @@ namespace Shooter
                 { "Move / look", "W  A  S  D  /  mouse" }, { "Build wall, floor, ramp", "Q, then 1 / 2 / 3 and left click" }, { "Fire", "Left mouse button" }, { "Aim down sights", "Right mouse button (hold)" },
                 { "Reload", "R" }, { "Switch weapon", "1 - 5  /  mouse wheel" }, { "Melee strike", "V" }, { "Fit / remove scope", "T" }, { "Use killstreak reward", "H" }, { "Grenade", "G  (hold to aim, release)" }, { "Interact / plant charge", "E (hold)" },
                 { "Open crate / enter jeep / take boat", "F" }, { "Climb aboard a ship (from the water)", "E" }, { "Jeep: swap seat / brake", "X  /  Space" },
-                { "Sprint / swim faster", "Left Shift" }, { "Swim: dive / come up", "C  /  Space" }, { "Crouch", "C or Left Ctrl (hold)" }, { "Jump", "Space" }, { "Pause", "Esc" },
+                { "Sprint / swim faster", "Left Shift" }, { "Swim: dive / come up", "C  /  Space" }, { "Helicopter: steer / up / down", "Mouse  /  Space  /  C" }, { "Helicopter: cannon / rocket / sight", "Left mouse  /  R  /  right mouse" }, { "Crouch", "C or Left Ctrl (hold)" }, { "Jump", "Space" }, { "Pause", "Esc" },
             };
             for (int i = 0; i < rows.GetLength(0); i++)
             {

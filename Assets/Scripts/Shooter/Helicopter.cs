@@ -58,7 +58,7 @@ namespace Shooter
         }
 
         /// <summary>Short looping "chop" made of filtered noise pulses.</summary>
-        private static AudioClip RotorClip()
+        public static AudioClip RotorClip()
         {
             const int rate = 22050;
             int length = rate / 5;

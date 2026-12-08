@@ -622,10 +622,10 @@ public static class ShooterSceneBuilder
         pistolMuzzle.localPosition = new Vector3(0f, pistolExtents.y * 0.6f, pistolExtents.z);
 
         // Marksman rifle: Poly Haven scanned bolt-action rifle, barrel along -X in the file.
-        // The scope and sling use a second texture set that is not included, so they are left off.
+        // The scope and the cloth wrap on the stock use the model's second ("accesories") texture set.
         Material marksmanMat = ModelMaterial("bolt_action_rifle_7_62");
         Transform marksman = ViewModel("Marksman Rifle", cam.transform, PH + "/Models/bolt_action_rifle_7_62/bolt_action_rifle_7_62.fbx",
-            new Vector3(0f, 90f, 0f), 1f, marksmanMat, n => !n.Contains("scope") && !n.Contains("wrap") && !n.Contains("bullet"), out Vector3 marksmanExtents);
+            new Vector3(0f, 90f, 0f), 1f, marksmanMat, n => !n.Contains("bullet"), out Vector3 marksmanExtents, MarksmanExtras);
         Transform marksmanMuzzle = new GameObject("Muzzle").transform;
         marksmanMuzzle.SetParent(marksman, false);
         marksmanMuzzle.localPosition = new Vector3(0f, marksmanExtents.y * 0.55f, marksmanExtents.z);
@@ -916,7 +916,7 @@ public static class ShooterSceneBuilder
         loot.weaponPrefabs[2] = BuildPickupPrefab("Pickup_Marksman", Pickup.Type.Weapon, weaponGlow, visual =>
         {
             ViewModel("Marksman Rifle", visual, PH + "/Models/bolt_action_rifle_7_62/bolt_action_rifle_7_62.fbx", new Vector3(0f, 90f, 0f), 1f,
-                ModelMaterial("bolt_action_rifle_7_62"), n => !n.Contains("scope") && !n.Contains("wrap") && !n.Contains("bullet"), out _);
+                ModelMaterial("bolt_action_rifle_7_62"), n => !n.Contains("bullet"), out _, MarksmanExtras);
         });
         loot.weaponPrefabs[3] = BuildPickupPrefab("Pickup_AK", Pickup.Type.Weapon, weaponGlow, visual =>
         {
@@ -1295,6 +1295,38 @@ public static class ShooterSceneBuilder
         GameObject prefab = PrefabUtility.SaveAsPrefabAsset(root, PrefabFolder + "/Gunship.prefab");
         Object.DestroyImmediate(root);
         return prefab.GetComponent<Helicopter>();
+    }
+
+    /// <summary>
+    /// A helicopter the player can fly, parked on the ground: the same OH-1 as the enemy gunship,
+    /// with an empty cockpit and the flying controls instead of the enemy's brain.
+    /// </summary>
+    public static GameObject FlyableHelicopter(Transform parent, Vector3 groundPosition, float yaw)
+    {
+        Helicopter source = BuildHelicopterPrefab();
+        if (source == null) return null;
+        GameObject heli = Object.Instantiate(source.gameObject, parent);
+        heli.name = "Helicopter";
+        Helicopter enemy = heli.GetComponent<Helicopter>();
+        Transform rotor = enemy.mainRotor, tail = enemy.tailRotor, gun = enemy.gun;
+        Object.DestroyImmediate(enemy);
+
+        Chopper chopper = heli.AddComponent<Chopper>();
+        // The crew figures stay hidden until the player climbs in.
+        foreach (Renderer renderer in heli.GetComponentsInChildren<Renderer>())
+            if (renderer.name.Contains("Pilot")) chopper.pilots = renderer.gameObject;
+        chopper.mainRotor = rotor;
+        chopper.tailRotor = tail;
+        chopper.gunMuzzle = gun;
+        chopper.restHeight = 1.75f;
+        // The pilot's eyes sit in the front seat of the cockpit; the seat marks where the feet would be.
+        Transform seat = new GameObject("Pilot Seat").transform;
+        seat.SetParent(heli.transform, false);
+        seat.localPosition = new Vector3(0f, -1.2f, 3.1f);
+        chopper.seat = seat;
+
+        heli.transform.SetPositionAndRotation(groundPosition + Vector3.up * chopper.restHeight, Quaternion.Euler(0f, yaw, 0f));
+        return heli;
     }
 
     private static Helicopter BuildHelicopterPrefab()
@@ -1738,8 +1770,19 @@ public static class ShooterSceneBuilder
     /// Creates a first-person weapon root under the camera with the model centred on it,
     /// barrel pointing forward. Returns the half-size of the model.
     /// </summary>
+    /// <summary>Materials for the bolt-action rifle's scope, lens and cloth wrap, by the model's own material names.</summary>
+    private static Material MarksmanExtras(string sourceMaterial)
+    {
+        if (!sourceMaterial.Contains("accesories")) return null;
+        if (sourceMaterial.Contains("glass")) return FlatMaterial("ScopeGlass", new Color(0.1f, 0.16f, 0.22f), 0.95f, 0.6f);
+        return PbrMaterial("Model_bolt_action_rifle_7_62_accesories", PH + "/Models/bolt_action_rifle_7_62",
+            "bolt_action_rifle_7_62_accesories", Color.white);
+    }
+
+    /// <param name="extras">Optional: returns a material for parts that are add-ons (by source material name), or null.
+    /// Add-on parts are left out of the size measurement, so adding them does not move the weapon's tuned positions.</param>
     private static Transform ViewModel(string name, Transform cam, string modelPath, Vector3 euler, float scale, Material material,
-        Func<string, bool> keep, out Vector3 extents)
+        Func<string, bool> keep, out Vector3 extents, Func<string, Material> extras = null)
     {
         Transform root = new GameObject(name).transform;
         root.SetParent(cam, false);
@@ -1758,6 +1801,7 @@ public static class ShooterSceneBuilder
         model.transform.localRotation = Quaternion.Euler(euler) * asset.transform.localRotation;
         model.transform.localScale = asset.transform.localScale * scale;
 
+        List<GameObject> addOns = new List<GameObject>();
         foreach (Renderer renderer in model.GetComponentsInChildren<Renderer>())
         {
             if (renderer == null) continue;
@@ -1768,13 +1812,22 @@ public static class ShooterSceneBuilder
             }
             renderer.shadowCastingMode = ShadowCastingMode.Off;
             Material[] materials = renderer.sharedMaterials;
+            bool addOn = false;
             for (int i = 0; i < materials.Length; i++)
-                materials[i] = material != null ? material : GunMaterial(materials[i] != null ? materials[i].name : "");
+            {
+                string source = materials[i] != null ? materials[i].name : "";
+                Material extra = extras != null ? extras(source) : null;
+                if (extra != null) addOn = true;
+                materials[i] = extra != null ? extra : material != null ? material : GunMaterial(source);
+            }
             renderer.sharedMaterials = materials;
+            if (addOn) addOns.Add(renderer.gameObject);
         }
         foreach (Collider collider in model.GetComponentsInChildren<Collider>()) Object.DestroyImmediate(collider);
 
+        foreach (GameObject part in addOns) part.SetActive(false);
         Bounds bounds = WorldBounds(model);
+        foreach (GameObject part in addOns) part.SetActive(true);
         model.transform.position -= bounds.center - root.position;
         extents = bounds.extents;
         return root;

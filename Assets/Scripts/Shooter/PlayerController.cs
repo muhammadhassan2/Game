@@ -18,6 +18,8 @@ namespace Shooter
         public float gravity = -22f;
         public float mouseSensitivity = 0.11f;
         public bool invertY;
+        /// <summary>Extra slow-down of the mouse, used by zoomed sights outside the player's own weapons (1 = normal).</summary>
+        public static float LookScale = 1f;
         public float standHeight = 1.8f;
         public float crouchHeight = 1.15f;
         public float swimSpeed = 4.6f;
@@ -100,6 +102,7 @@ namespace Shooter
         {
             if (Vehicle.Local != null) Vehicle.Local.ExitLocal(false);
             if (Boat.Local != null) Boat.Local.Exit(false);
+            if (Chopper.Local != null) Chopper.Local.Exit(false);
             controller.enabled = false;
             transform.SetPositionAndRotation(spawnPosition, spawnRotation);
             controller.enabled = true;
@@ -116,6 +119,7 @@ namespace Shooter
         {
             if (Vehicle.Local != null) Vehicle.Local.ExitLocal(false);
             if (Boat.Local != null) Boat.Local.Exit(false);
+            if (Chopper.Local != null) Chopper.Local.Exit(false);
             controller.enabled = false;
             transform.SetPositionAndRotation(position, Quaternion.Euler(0f, yaw, 0f));
             controller.enabled = true;
@@ -307,7 +311,7 @@ namespace Shooter
             if (mouse != null && Cursor.lockState == CursorLockMode.Locked)
             {
                 bool scoped = WeaponController.Instance != null && WeaponController.Instance.IsScoped;
-                float sensitivity = mouseSensitivity * (scoped ? WeaponController.Instance.ScopeSensitivity : IsAiming ? 0.6f : 1f);
+                float sensitivity = mouseSensitivity * LookScale * (scoped ? WeaponController.Instance.ScopeSensitivity : IsAiming ? 0.6f : 1f);
                 Vector2 delta = mouse.delta.ReadValue() * sensitivity;
                 transform.Rotate(0f, delta.x, 0f);
                 pitch = Mathf.Clamp(pitch + (invertY ? delta.y : -delta.y), -85f, 85f);

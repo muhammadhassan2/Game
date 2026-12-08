@@ -303,26 +303,7 @@ namespace Shooter
 
         public static void Explosion(Vector3 point, float radius)
         {
-            EnsureParticles();
-            GameObject ball = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-            Object.Destroy(ball.GetComponent<Collider>());
-            ball.name = "Explosion";
-            ball.transform.position = point;
-            ball.GetComponent<Renderer>().sharedMaterial = fireMaterial;
-            ball.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            ExplosionVisual visual = ball.AddComponent<ExplosionVisual>();
-            visual.maxSize = radius * 0.9f;
-
-            Light flash = ball.AddComponent<Light>();
-            flash.type = LightType.Point;
-            flash.color = new Color(1f, 0.6f, 0.2f);
-            flash.range = radius * 3f;
-            flash.intensity = 12f;
-
-            Burst(sparkSystem, point, Vector3.up, 40, 9f, 7f, 0.04f, 0.1f, new Color(1f, 0.8f, 0.4f, 1f));
-            Burst(dustSystem, point, Vector3.up, 30, 3.5f, 3.5f, 0.6f, 1.6f, new Color(0.3f, 0.28f, 0.25f, 0.6f));
-            Burst(smokeSystem, point + Vector3.up * 0.5f, Vector3.up, 14, 2.5f, 1.8f, 1.2f, 2.6f, new Color(0.2f, 0.2f, 0.2f, 0.5f));
-
+            Blast.Spawn(point, radius);
             PlayAt(ExplosionClip, point, 1f);
         }
 

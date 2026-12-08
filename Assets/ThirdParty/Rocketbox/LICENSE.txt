@@ -1,0 +1,3 @@
+Avatars and animations in this folder are from the Microsoft Rocketbox Avatar Library
+(https://github.com/microsoft/Microsoft-Rocketbox), released under the MIT License.
+Copyright (c) Microsoft Corporation.

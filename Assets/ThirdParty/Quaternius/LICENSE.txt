@@ -1,0 +1,3 @@
+Models in this folder are from the Quaternius "Toon Shooter Game Kit" (https://quaternius.com/packs/toonshootergamekit.html).
+License: CC0 1.0 Universal (public domain).
+Downloaded from the GitHub mirror MarcoPaoletta/xogot---toon-shooter (commit 8fa50c491549a981ad3a2037fdb9843ec2d8bd6c).

@@ -1,0 +1,6 @@
+Assets in this folder were downloaded from Poly Haven (https://polyhaven.com).
+License: CC0 1.0 Universal (public domain) - https://polyhaven.com/license
+
+Textures: asphalt_02, concrete_wall_003, painted_plaster_wall, container_side, corrugated_iron, weathered_brown_planks, hessian_230, concrete_floor_worn_001, rusty_metal_02
+Models: Barrel_01, barrel_03, wooden_military_crate, old_military_crate, concrete_road_barrier, ammo_box, metal_jerrycan_green, old_tyre, covered_car, service_pistol, bolt_action_rifle_7_62
+HDRI: kloofendal_48d_partly_cloudy_puresky

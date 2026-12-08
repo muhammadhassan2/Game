@@ -1,0 +1,46 @@
+# Unity: folders Unity rebuilds by itself
+/[Ll]ibrary/
+/[Tt]emp/
+/[Oo]bj/
+/[Ll]ogs/
+/[Uu]ser[Ss]ettings/
+/[Mm]emoryCaptures/
+/[Rr]ecordings/
+
+# Built games and their zip (large; rebuild with Tools > Shooter > Build Windows Game)
+/[Bb]uilds/
+/[Bb]uild/
+
+# Test screenshots
+/Captures/
+/Assets/Screenshots/
+/Assets/Screenshots.meta
+
+# IDE and solution files Unity regenerates
+/.vs/
+/.vscode/
+/.idea/
+*.csproj
+*.sln
+*.suo
+*.user
+*.userprefs
+*.pidb
+*.booproj
+*.unityproj
+.vsconfig
+
+# Local tool configuration
+/.mcp.json
+/.claude/
+
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Crash and debug files
+sysinfo.txt
+*.pdb
+*.mdb
+*.stackdump

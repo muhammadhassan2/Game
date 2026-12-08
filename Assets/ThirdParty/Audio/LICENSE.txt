@@ -1,0 +1,11 @@
+All audio in this folder is CC0 1.0 (public domain).
+
+rifle_shot, enemy_shot (AR-15) and pistol_shot (Walther PPQ): The Free Firearm Sound Library, Ben Jaszczak et al.
+  https://github.com/buddingmonkey/FreeFirearmsSFXLibrary - trimmed to single shots and converted to 44.1 kHz mono.
+explosion: C-Dogs SDL project (derived from cannon_boom7.wav by ReadeOnly), https://github.com/cxong/cdogs-sdl
+reload: 'Gun Reload Sounds' by SpringySpringo, https://opengameart.org/content/gun-reload-sounds
+ambience_forest: 'Ambient Bird Sounds' by isaiah658, https://opengameart.org/content/ambient-bird-sounds
+music_menu: 'Unsolved Investigation' by isaiah658, https://opengameart.org/content/unsolved-investigation
+ui_click: Kenney Interface Sounds (www.kenney.nl)
+footstep_*, impact, body_fall: Kenney Impact Sounds (www.kenney.nl), CC0.
+ricochet_*: C-Dogs SDL project (derived from 'incoming Ricochets' by rakurka), CC0, https://github.com/cxong/cdogs-sdl

@@ -451,7 +451,7 @@ namespace Shooter
             Vector3 from = gunMuzzle != null ? gunMuzzle.position : view.position + view.forward;
             Effects.MuzzleFlash(from, direction, gunMuzzle, 0.34f);
             Effects.Tracer(from, end, new Color(1f, 0.9f, 0.55f, 0.9f));
-            Effects.Play2D(Effects.ShotClip, 0.7f, Random.Range(0.78f, 0.84f));
+            Effects.Play2D(Effects.HeavyShotClip, 0.75f, Random.Range(1f, 1.08f));
             WeaponController.RaiseShot(from, end, false);
             player.AddRecoil(0.28f, Random.Range(-0.22f, 0.22f));
 

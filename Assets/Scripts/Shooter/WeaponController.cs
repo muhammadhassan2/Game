@@ -47,6 +47,10 @@ namespace Shooter
             public float muzzleFlashSize = 0.22f;
             /// <summary>Use the pistol recording instead of the rifle one.</summary>
             public bool pistolSound;
+            /// <summary>Use the AK recording.</summary>
+            public bool akSound;
+            /// <summary>Use the full-power rifle recording (marksman rifle).</summary>
+            public bool heavySound;
             /// <summary>Playback pitch of the shot; lower sounds heavier.</summary>
             public float shotPitch = 1f;
             /// <summary>False for weapons that have to be found in a crate or taken from a soldier.</summary>
@@ -829,7 +833,7 @@ namespace Shooter
             Enemy.Noise(from, 50f);
             RocketFired?.Invoke(from, direction);
             Effects.MuzzleFlash(from, direction, weapon.muzzle, 0.5f);
-            Effects.Play2D(Effects.ExplosionClip, 0.45f, 1.7f);
+            Effects.Play2D(Effects.RocketLaunchClip, Effects.HasRocketLaunch ? 0.9f : 0.45f, Effects.RocketLaunchPitch);
             player.AddRecoil(3.5f, UnityEngine.Random.Range(-1f, 1f));
             kickBack = 0.09f;
             kickPitch = 7f;
@@ -858,7 +862,9 @@ namespace Shooter
                     transform.right * UnityEngine.Random.Range(1.6f, 2.4f) + transform.up * UnityEngine.Random.Range(1f, 1.8f) + transform.forward * UnityEngine.Random.Range(-0.4f, 0.3f),
                     transform.rotation);
 
-            Effects.Play2D(weapon.pistolSound ? Effects.PistolShotClip : Effects.ShotClip, 0.7f,
+            AudioClip shot = weapon.pistolSound ? Effects.PistolShotClip : weapon.akSound ? Effects.AkShotClip
+                : weapon.heavySound ? Effects.HeavyShotClip : Effects.ShotClip;
+            Effects.Play2D(shot, weapon.akSound || weapon.heavySound ? 0.8f : 0.7f,
                 weapon.shotPitch * UnityEngine.Random.Range(0.97f, 1.03f));
 
             // Recoil: the view climbs, the gun kicks back and rotates up, and hip fire blooms wider.

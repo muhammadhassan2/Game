@@ -46,9 +46,10 @@ namespace Shooter
             rotorSound.loop = true;
             rotorSound.spatialBlend = 1f;
             rotorSound.rolloffMode = AudioRolloffMode.Linear;
-            rotorSound.minDistance = 20f;
-            rotorSound.maxDistance = 170f;
-            rotorSound.volume = 0.8f;
+            rotorSound.minDistance = 25f;
+            rotorSound.maxDistance = 260f;
+            rotorSound.volume = 0.9f;
+            rotorSound.dopplerLevel = 0.6f;
             rotorSound.Play();
         }
 
@@ -60,6 +61,7 @@ namespace Shooter
         /// <summary>Short looping "chop" made of filtered noise pulses.</summary>
         public static AudioClip RotorClip()
         {
+            if (Effects.RealRotor != null) return Effects.RealRotor;
             const int rate = 22050;
             int length = rate / 5;
             float[] samples = new float[length];
@@ -139,7 +141,7 @@ namespace Shooter
             }
             Effects.Tracer(from, end, new Color(1f, 0.5f, 0.25f));
             Effects.MuzzleFlash(from, direction, null, 0.5f);
-            Effects.PlayAt(Effects.EnemyShotClip, from, 1f, Random.Range(0.75f, 0.85f));
+            Effects.PlayAt(Effects.HeavyShotClip, from, 1f, Random.Range(0.92f, 1f), 220f);
         }
 
         /// <summary>Applies damage; returns true if this hit brought the gunship down.</summary>

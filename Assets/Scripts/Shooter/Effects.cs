@@ -24,13 +24,25 @@ namespace Shooter
         public static AudioClip RealShot, RealPistolShot, RealEnemyShot, RealReload, RealExplosion, RealClick;
         public static AudioClip[] RealFootsteps, RealRicochets;
         public static AudioClip RealImpact, RealBodyFall;
+        public static AudioClip RealAkShot, RealHeavyShot, RealRocketLaunch, RealRotor;
+        public static AudioClip[] RealExplosions;
+
+        /// <summary>True when the rocket launch recording is there (the stand-in is the explosion played fast).</summary>
+        public static bool HasRocketLaunch => RealRocketLaunch != null;
+        public static AudioClip AkShotClip => RealAkShot != null ? RealAkShot : ShotClip;
+        /// <summary>A full-power rifle round: the marksman rifle and the guns mounted on vehicles and helicopters.</summary>
+        public static AudioClip HeavyShotClip => RealHeavyShot != null ? RealHeavyShot : ShotClip;
+        public static AudioClip RocketLaunchClip => RealRocketLaunch != null ? RealRocketLaunch : ExplosionClip;
+        /// <summary>Pitch to play <see cref="RocketLaunchClip"/> at.</summary>
+        public static float RocketLaunchPitch => RealRocketLaunch != null ? Random.Range(0.95f, 1.08f) : 1.7f;
 
         public static AudioClip PistolShotClip => RealPistolShot != null ? RealPistolShot : ShotClip;
         public static AudioClip ShotClip => RealShot != null ? RealShot : shotClip != null ? shotClip : shotClip = MakeShot("Shot", 0.22f, 0.55f);
         public static AudioClip EnemyShotClip => RealEnemyShot != null ? RealEnemyShot : enemyShotClip != null ? enemyShotClip : enemyShotClip = MakeShot("EnemyShot", 0.3f, 0.25f);
         public static AudioClip HitClip => hitClip != null ? hitClip : hitClip = MakeTone("Hit", 1500f, 0.045f);
         public static AudioClip KillClip => killClip != null ? killClip : killClip = MakeTone("Kill", 2100f, 0.09f);
-        public static AudioClip ExplosionClip => RealExplosion != null ? RealExplosion : explosionClip != null ? explosionClip : explosionClip = MakeExplosion();
+        public static AudioClip ExplosionClip => RealExplosions != null && RealExplosions.Length > 0 ? RealExplosions[Random.Range(0, RealExplosions.Length)]
+            : RealExplosion != null ? RealExplosion : explosionClip != null ? explosionClip : explosionClip = MakeExplosion();
         public static AudioClip ReloadClip => RealReload != null ? RealReload : reloadClip != null ? reloadClip : reloadClip = MakeReload();
         public static AudioClip ClickClip => RealClick != null ? RealClick : clickClip != null ? clickClip : clickClip = MakeClick("Click", 0.03f);
         public static AudioClip HurtClip => hurtClip != null ? hurtClip : hurtClip = MakeTone("Hurt", 160f, 0.12f);
@@ -304,7 +316,8 @@ namespace Shooter
         public static void Explosion(Vector3 point, float radius)
         {
             Blast.Spawn(point, radius);
-            PlayAt(ExplosionClip, point, 1f);
+            // A blast carries much further than a rifle shot.
+            PlayAt(ExplosionClip, point, 1f, Random.Range(0.92f, 1.08f), 260f);
         }
 
         // ---------- Audio ----------
@@ -339,7 +352,7 @@ namespace Shooter
             source2D.PlayOneShot(clip, volume);
         }
 
-        public static void PlayAt(AudioClip clip, Vector3 position, float volume, float pitch = 1f)
+        public static void PlayAt(AudioClip clip, Vector3 position, float volume, float pitch = 1f, float range = 90f)
         {
             if (clip == null) return;
             GameObject audioObject = new GameObject("Audio 3D");
@@ -350,8 +363,8 @@ namespace Shooter
             source.pitch = pitch;
             source.spatialBlend = 1f;
             source.rolloffMode = AudioRolloffMode.Linear;
-            source.minDistance = 4f;
-            source.maxDistance = 90f;
+            source.minDistance = range > 90f ? 12f : 4f;
+            source.maxDistance = range;
             source.Play();
             Object.Destroy(audioObject, clip.length / Mathf.Max(0.1f, pitch) + 0.1f);
         }

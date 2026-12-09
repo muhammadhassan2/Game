@@ -9,3 +9,7 @@ music_menu: 'Unsolved Investigation' by isaiah658, https://opengameart.org/conte
 ui_click: Kenney Interface Sounds (www.kenney.nl)
 footstep_*, impact, body_fall: Kenney Impact Sounds (www.kenney.nl), CC0.
 ricochet_*: C-Dogs SDL project (derived from 'incoming Ricochets' by rakurka), CC0, https://github.com/cxong/cdogs-sdl
+ak_shot, ak_enemy_shot (AK-47) and heavy_shot (Mosin Nagant): The Free Firearm Sound Library (as above), cut to single shots.
+explosion_0..3, rocket_launch, helicopter_rotor: USC "Red Library" film sound effects, digitised by Craig Smith, CC0.
+  https://archive.org/details/Red_Library_Explosions and https://archive.org/details/Red_Library_Aircraft_Misc
+  (Huge Explosion, Big Crisp Explosions, Rocket Fly By, Helicopter Flying in Place) - cut, looped and converted to 44.1 kHz mono.

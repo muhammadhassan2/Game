@@ -224,7 +224,7 @@ namespace Shooter
         private void RocketRpc(Vector3 origin, Vector3 direction)
         {
             Rocket.Launch(origin, direction, true);
-            Effects.PlayAt(Effects.ExplosionClip, origin, 0.5f, 1.7f);
+            Effects.PlayAt(Effects.RocketLaunchClip, origin, Effects.HasRocketLaunch ? 1f : 0.5f, Effects.RocketLaunchPitch, 140f);
         }
 
         /// <summary>Everyone else sees this player's grenade fly and explode.</summary>

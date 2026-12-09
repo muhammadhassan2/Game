@@ -16,6 +16,13 @@ namespace Shooter
         public AudioClip enemyShot;
         public AudioClip reload;
         public AudioClip explosion;
+        public AudioClip akShot;
+        public AudioClip heavyShot;
+        public AudioClip rocketLaunch;
+        public AudioClip[] explosions;
+
+        [Header("Vehicles")]
+        public AudioClip helicopterRotor;
 
         [Header("Movement and impacts")]
         public AudioClip[] footsteps;
@@ -45,6 +52,11 @@ namespace Shooter
             Effects.RealEnemyShot = enemyShot != null ? enemyShot : rifleShot;
             Effects.RealReload = reload;
             Effects.RealExplosion = explosion;
+            Effects.RealAkShot = akShot;
+            Effects.RealHeavyShot = heavyShot;
+            Effects.RealRocketLaunch = rocketLaunch;
+            Effects.RealExplosions = explosions;
+            Effects.RealRotor = helicopterRotor;
             Effects.RealClick = uiClick;
             Effects.RealFootsteps = footsteps;
             Effects.RealRicochets = ricochets;

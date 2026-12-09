@@ -596,7 +596,7 @@ namespace Shooter
             rocket.maxDamage = 160f;
             rocket.maxPlayerDamage = damage;
             Effects.MuzzleFlash(from, direction, null, 0.5f);
-            Effects.PlayAt(Effects.ExplosionClip, from, 0.6f, 1.7f);
+            Effects.PlayAt(Effects.RocketLaunchClip, from, Effects.HasRocketLaunch ? 1f : 0.6f, Effects.RocketLaunchPitch, 140f);
         }
 
         /// <summary>Fires bursts into the built piece the player is hiding behind until it breaks.</summary>

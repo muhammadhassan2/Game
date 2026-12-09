@@ -96,8 +96,9 @@ namespace Shooter
             rotorSound.loop = true;
             rotorSound.spatialBlend = 1f;
             rotorSound.rolloffMode = AudioRolloffMode.Linear;
-            rotorSound.minDistance = 12f;
-            rotorSound.maxDistance = 120f;
+            rotorSound.minDistance = 14f;
+            rotorSound.maxDistance = 200f;
+            rotorSound.dopplerLevel = 0f;
             rotorSound.volume = 0f;
             if (pilots != null) pilots.SetActive(false);
         }
@@ -145,7 +146,8 @@ namespace Shooter
             if (rotorSound != null)
             {
                 rotorSound.volume = rotorSpeed * 0.8f;
-                rotorSound.pitch = Mathf.Lerp(0.5f, 1f, rotorSpeed);
+                rotorSound.pitch = Mathf.Lerp(0.55f, 1f, rotorSpeed);
+                if (Effects.RealRotor != null && rotorSound.clip != Effects.RealRotor) rotorSound.clip = Effects.RealRotor;
                 if (rotorSpeed > 0.01f && !rotorSound.isPlaying) rotorSound.Play();
                 else if (rotorSpeed <= 0.01f && rotorSound.isPlaying) rotorSound.Stop();
             }
@@ -569,7 +571,7 @@ namespace Shooter
             }
             Effects.Tracer(from, end, new Color(1f, 0.75f, 0.3f));
             Effects.MuzzleFlash(from, direction, null, 0.7f);
-            Effects.PlayAt(Effects.ShotClip, from, 1f, Random.Range(0.6f, 0.68f));
+            Effects.Play2D(Effects.HeavyShotClip, 0.75f, Random.Range(0.86f, 0.94f));
 
             // The whole machine shudders with each round.
             PlayerController player = PlayerController.Instance;
@@ -596,7 +598,7 @@ namespace Shooter
             Vector3 direction = (target - pod).normalized;
             Rocket.Launch(pod, direction, false);
             Effects.MuzzleFlash(pod, direction, null, 0.9f);
-            Effects.PlayAt(Effects.ShotClip, pod, 1f, 0.45f);
+            Effects.Play2D(Effects.RocketLaunchClip, Effects.HasRocketLaunch ? 0.9f : 0.5f, Effects.RocketLaunchPitch);
             PlayerController player = PlayerController.Instance;
             if (player != null) player.AddRecoil(0.5f, rocketLeft ? 0.3f : -0.3f);
         }

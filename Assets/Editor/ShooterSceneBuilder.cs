@@ -344,6 +344,13 @@ public static class ShooterSceneBuilder
         audio.enemyShot = FindAudio("enemy_shot");
         audio.reload = FindAudio("reload");
         audio.explosion = FindAudio("explosion");
+        audio.akShot = FindAudio("ak_shot");
+        audio.heavyShot = FindAudio("heavy_shot");
+        audio.rocketLaunch = FindAudio("rocket_launch");
+        audio.explosions = FindAudioSet("explosion_", 4);
+        audio.helicopterRotor = FindAudio("helicopter_rotor");
+        AudioClip akEnemy = FindAudio("ak_enemy_shot");
+        if (akEnemy != null) audio.enemyShot = akEnemy;
         audio.uiClick = FindAudio("ui_click");
         audio.forestAmbience = FindAudio("ambience_forest");
         audio.menuMusic = FindAudio("music_menu");
@@ -670,7 +677,7 @@ public static class ShooterSceneBuilder
                 hipPosition = new Vector3(0.14f, -marksmanExtents.y - 0.05f, 0.56f),
                 adsPosition = new Vector3(0f, -marksmanExtents.y + marksmanSightRaise, 0.52f),
                 ejectPosition = new Vector3(0.03f, marksmanExtents.y * 0.5f, -0.1f),
-                automatic = false, shotPitch = 0.82f, damage = 95f, headshotMultiplier = 2.5f, fireRate = 1.3f, magazineSize = 5, reserveAmmo = 30,
+                automatic = false, heavySound = true, shotPitch = 1f, damage = 95f, headshotMultiplier = 2.5f, fireRate = 1.3f, magazineSize = 5, reserveAmmo = 30,
                 reloadTime = 2.4f, hipSpread = 3.2f, adsSpread = 0.02f, recoilPitch = 3.4f, recoilYaw = 0.8f, adsFov = 13f,
                 muzzleFlashSize = 0.3f, startOwned = false, scoped = true, unlockLevel = Progression.MarksmanFromStart,
             },
@@ -680,7 +687,7 @@ public static class ShooterSceneBuilder
                 hipPosition = new Vector3(0.15f, -akExtents.y - 0.05f, 0.5f),
                 adsPosition = new Vector3(0f, -akExtents.y + akSightRaise, 0.46f),
                 ejectPosition = new Vector3(0.03f, akExtents.y * 0.6f, -0.02f),
-                automatic = true, shotPitch = 0.86f, damage = 46f, headshotMultiplier = 2.5f, fireRate = 8.5f, magazineSize = 30, reserveAmmo = 120,
+                automatic = true, akSound = true, shotPitch = 1f, damage = 46f, headshotMultiplier = 2.5f, fireRate = 8.5f, magazineSize = 30, reserveAmmo = 120,
                 reloadTime = 2.3f, hipSpread = 2.7f, adsSpread = 0.3f, recoilPitch = 1.55f, recoilYaw = 0.75f, adsFov = 50f,
                 muzzleFlashSize = 0.3f, startOwned = false, unlockLevel = Progression.AkFromStart,
             },

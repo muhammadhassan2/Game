@@ -192,6 +192,35 @@ namespace Shooter
             Cursor.visible = !locked;
         }
 
+        /// <summary>
+        /// Whether the enemy knows the player is there: a word above the health bar, and, while a soldier is
+        /// working out what he is looking at, a bar that fills on the side of the screen he is on.
+        /// </summary>
+        private void DrawStealth(float cx, float h, Vector2 pixelCentre, Matrix4x4 baseMatrix)
+        {
+            if (Enemy.All.Count == 0) return;
+            Enemy.Summary(out int fighting, out int searching, out Enemy watcher);
+            string word = fighting > 0 ? "COMBAT" : searching > 0 ? "THEY ARE SEARCHING" : "UNDETECTED";
+            Color colour = fighting > 0 ? new Color(1f, 0.3f, 0.25f) : searching > 0 ? new Color(1f, 0.82f, 0.3f) : new Color(0.75f, 0.85f, 0.75f, 0.8f);
+            GUI.color = new Color(0f, 0f, 0f, 0.35f);
+            GUI.DrawTexture(new Rect(20, h - 162, 320, 36), white);
+            GUI.color = colour;
+            GUI.Label(new Rect(30, h - 162, 300, 34), word, smallStyle);
+
+            PlayerController player = PlayerController.Instance;
+            if (watcher == null || player == null) return;
+            Vector3 toWatcher = watcher.transform.position - player.transform.position;
+            toWatcher.y = 0f;
+            float angle = Vector3.SignedAngle(player.transform.forward, toWatcher, Vector3.up);
+            GUIUtility.RotateAroundPivot(angle, pixelCentre);
+            float cy = h / 2f;
+            GUI.color = new Color(0f, 0f, 0f, 0.45f);
+            GUI.DrawTexture(new Rect(cx - 62, cy - 212, 124, 14), white);
+            GUI.color = Color.Lerp(new Color(1f, 1f, 1f, 0.9f), new Color(1f, 0.75f, 0.2f, 0.95f), watcher.Awareness);
+            GUI.DrawTexture(new Rect(cx - 60, cy - 210, 120f * Mathf.Clamp01(watcher.Awareness), 10), white);
+            GUI.matrix = baseMatrix;
+        }
+
         private void OnGUI()
         {
             MissionManager missions = MissionManager.Instance;
@@ -276,6 +305,8 @@ namespace Shooter
                 GUI.color = Color.white;
                 GUI.Label(new Rect(30, 140, 280, 30), "LEVEL  " + Progression.Level + (Progression.Level >= Progression.MaxLevel ? "   MAX" : ""), smallStyle);
             }
+
+            if (!IsGameOver && !NetworkMode) DrawStealth(cx, h, pixelCentre, baseMatrix);
 
             if (!IsGameOver)
             {

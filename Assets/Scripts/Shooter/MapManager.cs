@@ -22,6 +22,7 @@ namespace Shooter
         public NavMeshBaker baker;
         /// <summary>Size of the area soldiers can walk in, per map. Zero keeps the default.</summary>
         public Vector3[] navBounds = new Vector3[0];
+        public Vector3[] navCentre = new Vector3[0];
         public float[] navVoxel = new float[0];
         private Vector3 defaultNavBounds;
         /// <summary>Which maps have a sea, how high its surface is and where it starts (east of this x).</summary>
@@ -73,6 +74,7 @@ namespace Shooter
             {
                 bool custom = index < navBounds.Length && navBounds[index].sqrMagnitude > 0.01f;
                 baker.boundsSize = custom ? navBounds[index] : defaultNavBounds;
+                baker.boundsCentre = custom && index < navCentre.Length ? navCentre[index] : Vector3.zero;
                 baker.voxelSize = index < navVoxel.Length ? navVoxel[index] : 0f;
                 baker.Bake(maps[index].transform);
             }

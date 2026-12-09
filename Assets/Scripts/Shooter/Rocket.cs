@@ -11,6 +11,10 @@ namespace Shooter
         public float maxPlayerDamage = 80f;
         /// <summary>Multiplayer copy of another player's rocket: shows the blast but deals no damage here.</summary>
         public bool visualOnly;
+        /// <summary>Fired by an enemy soldier: it can hit the player, and its blast spares the enemy's own side.</summary>
+        public bool hostile;
+        /// <summary>Whoever fired it. The rocket passes through their own body on the way out.</summary>
+        public Transform owner;
 
         private float dieAt;
         private float nextPuffTime;
@@ -65,9 +69,11 @@ namespace Shooter
             foreach (RaycastHit hit in hits)
             {
                 // Never go off on the player who fired it, or on the jeep they are sitting in.
-                if (!visualOnly && hit.collider.GetComponentInParent<PlayerController>() != null) continue;
-                if (!visualOnly && Vehicle.Local != null && hit.collider.GetComponentInParent<Vehicle>() == Vehicle.Local) continue;
-                if (!visualOnly && Chopper.Local != null && hit.collider.GetComponentInParent<Chopper>() == Chopper.Local) continue;
+                bool friendly = !visualOnly && !hostile;
+                if (owner != null && hit.collider.transform.IsChildOf(owner)) continue;
+                if (friendly && hit.collider.GetComponentInParent<PlayerController>() != null) continue;
+                if (friendly && Vehicle.Local != null && hit.collider.GetComponentInParent<Vehicle>() == Vehicle.Local) continue;
+                if (friendly && Chopper.Local != null && hit.collider.GetComponentInParent<Chopper>() == Chopper.Local) continue;
                 if (hit.distance >= nearest) continue;
                 nearest = hit.distance;
                 best = hit;
@@ -78,13 +84,13 @@ namespace Shooter
             {
                 Vector3 point = best.distance > 0f ? best.point : position;
                 Drone drone = best.collider.GetComponentInParent<Drone>();
-                if (drone != null && !visualOnly)
+                if (drone != null && !visualOnly && !hostile)
                 {
                     bool killed = drone.TakeDamage(650f, point);
                     if (GameManager.Instance != null) GameManager.Instance.RegisterHit(false, killed);
                 }
                 Helicopter gunship = best.collider.GetComponentInParent<Helicopter>();
-                if (gunship != null && !visualOnly)
+                if (gunship != null && !visualOnly && !hostile)
                 {
                     bool killed = gunship.TakeDamage(650f, point);
                     if (GameManager.Instance != null) GameManager.Instance.RegisterHit(false, killed);
@@ -101,7 +107,7 @@ namespace Shooter
         {
             Effects.Explosion(centre, radius);
             Grenade.Shake(centre, radius);
-            if (!visualOnly) Grenade.Blast(centre, radius, maxDamage, maxPlayerDamage);
+            if (!visualOnly) Grenade.Blast(centre, radius, maxDamage, maxPlayerDamage, hostile);
             Destroy(gameObject);
         }
     }

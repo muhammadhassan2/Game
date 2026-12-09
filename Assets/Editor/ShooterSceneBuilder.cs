@@ -81,13 +81,13 @@ public static class ShooterSceneBuilder
 
         MapManager maps = systems.AddComponent<MapManager>();
         maps.maps = new[] { map, depot, maze, highlands };
-        maps.mapNames = new[] { "HALDEN FOREST", "FREIGHT DEPOT", "THE LABYRINTH", "HALDEN HIGHLANDS" };
+        maps.mapNames = new[] { "HALDEN FOREST", "FREIGHT DEPOT", "THE LABYRINTH", "HALDEN COAST" };
         maps.arenaCount = 2;
-        maps.fogDensity = new[] { 0.013f, 0.007f, 0.016f, 0.0045f };
+        maps.fogDensity = new[] { 0.013f, 0.007f, 0.016f, 0.0028f };
         maps.fogColour = new[] { new Color(0.60f, 0.68f, 0.66f), new Color(0.66f, 0.70f, 0.74f), new Color(0.56f, 0.58f, 0.6f), new Color(0.66f, 0.72f, 0.76f) };
-        float highlandsSize = HighlandsBuilder.PlayHalfSize * 2f + 10f;
-        maps.navBounds = new[] { Vector3.zero, Vector3.zero, Vector3.zero, new Vector3(highlandsSize, 120f, highlandsSize) };
-        maps.navVoxel = new[] { 0f, 0f, 0f, 0.3f };
+        maps.navBounds = new[] { Vector3.zero, Vector3.zero, Vector3.zero, HighlandsBuilder.NavSize };
+        maps.navCentre = new[] { Vector3.zero, Vector3.zero, Vector3.zero, HighlandsBuilder.NavCentre };
+        maps.navVoxel = new[] { 0f, 0f, 0f, 0.45f };
         maps.hasWater = new[] { false, false, false, true };
         maps.waterLevel = new[] { 0f, 0f, 0f, HighlandsBuilder.SeaLevel };
         maps.waterMinX = new[] { 0f, 0f, 0f, HighlandsBuilder.SeaMinX };

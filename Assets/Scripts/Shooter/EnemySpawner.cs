@@ -22,7 +22,7 @@ namespace Shooter
         /// <summary>On large maps: reinforcements arrive around wherever the player is, not around the camp.</summary>
         [System.NonSerialized] public bool aroundPlayer;
         /// <summary>With aroundPlayer: how far from the middle of the map soldiers may appear.</summary>
-        [System.NonSerialized] public float playLimit = 160f;
+        [System.NonSerialized] public Rect playArea = new Rect(-160f, -160f, 320f, 320f);
 
         /// <summary>Most soldiers alive at once. Missions can change this while running.</summary>
         public int MaxAlive { get; set; }
@@ -104,9 +104,11 @@ namespace Shooter
             float rusher = Mathf.Min(0.26f, 0.1f + 0.04f * difficulty);
             float heavy = difficulty >= 2 ? Mathf.Min(0.16f, 0.03f * difficulty) : 0f;
             float sniper = difficulty >= 3 ? Mathf.Min(0.12f, 0.025f * difficulty) : 0f;
+            float rocketeer = difficulty >= 2 ? Mathf.Min(0.1f, 0.025f * difficulty) : 0f;
             if (roll < rusher) return Enemy.Kind.Rusher;
             if (roll < rusher + heavy) return Enemy.Kind.Heavy;
             if (roll < rusher + heavy + sniper) return Enemy.Kind.Sniper;
+            if (roll < rusher + heavy + sniper + rocketeer) return Enemy.Kind.Rocketeer;
             return Enemy.Kind.Rifleman;
         }
 
@@ -142,8 +144,8 @@ namespace Shooter
                 Vector3 candidate = new Vector3(Random.Range(-mapHalfSize, mapHalfSize), 0f, Random.Range(-mapHalfSize, mapHalfSize));
                 if (aroundPlayer)
                 {
-                    candidate.x = Mathf.Clamp(candidate.x + playerPosition.x, -playLimit, playLimit);
-                    candidate.z = Mathf.Clamp(candidate.z + playerPosition.z, -playLimit, playLimit);
+                    candidate.x = Mathf.Clamp(candidate.x + playerPosition.x, playArea.xMin, playArea.xMax);
+                    candidate.z = Mathf.Clamp(candidate.z + playerPosition.z, playArea.yMin, playArea.yMax);
                 }
                 candidate.y = MissionManager.GroundHeight(candidate.x, candidate.z);
                 if (!OnForestFloor(candidate, out Vector3 position)) continue;
@@ -158,10 +160,10 @@ namespace Shooter
                     break;
             }
 
-            return found ? Create(best, playerPosition, false) : null;
+            return found ? Create(best, playerPosition, false, false) : null;
         }
 
-        /// <summary>Spawns a soldier near a point, for guards and the commander.</summary>
+        /// <summary>Spawns a soldier near a point, for guards and the commander. They stand watch there, unaware of the player.</summary>
         public Enemy SpawnAt(Vector3 centre, float radius, bool commander)
         {
             if (enemyPrefab == null) return null;
@@ -172,7 +174,7 @@ namespace Shooter
                 candidate.y = MissionManager.GroundHeight(candidate.x, candidate.z);
                 if (!OnForestFloor(candidate, out Vector3 position)) continue;
                 PlayerController player = PlayerController.Instance;
-                return Create(position, player != null ? player.transform.position : centre, commander);
+                return Create(position, player != null ? player.transform.position : centre, commander, true);
             }
             return null;
         }
@@ -203,11 +205,13 @@ namespace Shooter
             return true;
         }
 
-        private Enemy Create(Vector3 position, Vector3 lookTarget, bool commander)
+        private Enemy Create(Vector3 position, Vector3 lookTarget, bool commander, bool guard)
         {
             Vector3 lookAt = lookTarget - position;
             lookAt.y = 0f;
             Quaternion rotation = lookAt.sqrMagnitude > 0.01f ? Quaternion.LookRotation(lookAt) : Quaternion.identity;
+            // Guards are not expecting anyone, so they face any which way.
+            if (guard) rotation = Quaternion.Euler(0f, Random.Range(0f, 360f), 0f);
             Enemy enemy = Instantiate(enemyPrefab, position, rotation);
             enemy.health += 8f * difficulty;
             enemy.accuracy = Mathf.Min(0.6f, enemy.accuracy + 0.025f * difficulty);
@@ -225,6 +229,8 @@ namespace Shooter
                 Enemy.Kind type = PickKind();
                 if (type != Enemy.Kind.Rifleman) enemy.Setup(type);
             }
+            if (guard) enemy.BecomeGuard(position);
+            else enemy.BecomeHunter(lookTarget);
             return enemy;
         }
     }

@@ -98,12 +98,15 @@ namespace Shooter
         /// Damage of an explosion to everything around it: soldiers, other players, the gunship,
         /// vehicles, built pieces and the player. Used by grenades, rockets and airstrikes.
         /// </summary>
-        public static void Blast(Vector3 center, float radius, float maxDamage, float maxPlayerDamage)
+        public static void Blast(Vector3 center, float radius, float maxDamage, float maxPlayerDamage, bool hostile = false)
         {
             GameManager game = GameManager.Instance;
 
+            // An explosion is heard a long way off.
+            if (!hostile) Enemy.Noise(center, 70f);
+
             // Multiplayer: the thrower reports who the blast caught; the host applies the damage.
-            if (NetPlayer.Local != null)
+            if (NetPlayer.Local != null && !hostile)
             {
                 foreach (NetPlayer other in NetPlayer.All.ToArray())
                 {
@@ -126,7 +129,8 @@ namespace Shooter
                 if (gap < breakRadius) BuildController.Damage(piece, 260f * (1f - gap / breakRadius), center);
             }
 
-            foreach (Enemy enemy in Enemy.All.ToArray())
+            // An enemy's own rocket spares its side: only the player, vehicles and built pieces are hurt.
+            foreach (Enemy enemy in hostile ? new Enemy[0] : Enemy.All.ToArray())
             {
                 if (enemy == null || enemy.IsDead) continue;
                 Vector3 target = enemy.transform.position + Vector3.up;
@@ -136,7 +140,7 @@ namespace Shooter
                 if (game != null) game.RegisterHit(false, killed);
             }
 
-            foreach (Drone drone in Drone.All.ToArray())
+            foreach (Drone drone in hostile ? new Drone[0] : Drone.All.ToArray())
             {
                 if (drone == null || drone.IsDead) continue;
                 float distance = Vector3.Distance(center, drone.transform.position);
@@ -147,7 +151,7 @@ namespace Shooter
             }
 
             Helicopter gunship = Helicopter.Active;
-            if (gunship != null && !gunship.IsDead)
+            if (gunship != null && !gunship.IsDead && !hostile)
             {
                 float distance = Vector3.Distance(center, gunship.transform.position);
                 float reach = radius + 3f;

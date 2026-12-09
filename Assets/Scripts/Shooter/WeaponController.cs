@@ -826,6 +826,7 @@ namespace Shooter
                 aim = hit.point;
             Vector3 direction = (aim - from).normalized;
             Rocket.Launch(from, direction, false);
+            Enemy.Noise(from, 50f);
             RocketFired?.Invoke(from, direction);
             Effects.MuzzleFlash(from, direction, weapon.muzzle, 0.5f);
             Effects.Play2D(Effects.ExplosionClip, 0.45f, 1.7f);
@@ -845,6 +846,8 @@ namespace Shooter
             Vector3 origin = transform.position;
 
             Vector3 end = ResolveShot(origin, direction, weapon.range, weapon.damage, weapon.headshotMultiplier);
+            // The shot is heard by every soldier near enough; a pistol carries less far than a rifle.
+            Enemy.Noise(origin, weapon.pistolSound ? 40f : 60f);
 
             Vector3 muzzlePosition = weapon.muzzle != null ? weapon.muzzle.position : origin + transform.forward * 0.6f;
             Effects.MuzzleFlash(muzzlePosition, transform.forward, weapon.muzzle, weapon.muzzleFlashSize * (IsAiming ? 0.7f : 1f));

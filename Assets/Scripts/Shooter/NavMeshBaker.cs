@@ -10,6 +10,7 @@ namespace Shooter
     {
         public Transform mapRoot;
         public Vector3 boundsSize = new Vector3(120f, 20f, 120f);
+        public Vector3 boundsCentre = Vector3.zero;
         /// <summary>Coarser detail for very large maps, so the build stays quick. Zero uses the default.</summary>
         public float voxelSize;
 
@@ -37,7 +38,7 @@ namespace Shooter
                 settings.overrideVoxelSize = true;
                 settings.voxelSize = voxelSize;
             }
-            Bounds bounds = new Bounds(Vector3.zero, boundsSize);
+            Bounds bounds = new Bounds(boundsCentre, boundsSize);
             NavMeshData data = NavMeshBuilder.BuildNavMeshData(settings, sources, bounds, Vector3.zero, Quaternion.identity);
             if (data != null) instance = NavMesh.AddNavMeshData(data);
             else Debug.LogWarning("[Shooter] Navigation mesh could not be built.");

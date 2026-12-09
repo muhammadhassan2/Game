@@ -357,12 +357,12 @@ namespace Shooter
             highlandsMission = new Mission
             {
                 title = "Open Ground",
-                location = "Halden coast, 12 km north of the relay  -  14:30",
+                location = "Halden coast: a square kilometre of hills, town and shore  -  14:30",
                 briefing =
                     "Meridian has moved its fuel and ammunition out of the forest and onto the open highlands, where nobody can walk up on it unseen. " +
                     "The stock is split between three caches, hundreds of metres apart, with patrols moving between them.\n\n" +
                     "First reach the survey post to the south-east and copy the patrol schedule from the radio there. " +
-                    "Then destroy all three caches, and get to the pickup point in the south-west.\n\n" +
+                    "Then destroy all three caches, and get to the pickup in the town square, far to the west.\n\n" +
                     "The sea is to the east, and Meridian's ships are anchored off the shore: a freighter bringing the stock in, with a warship and patrol boats to guard it. " +
                     "Walk into deep water and you swim. Swim to a patrol boat and press F to take it, or press E beside a big ship to climb aboard.\n\n" +
                     "Meridian flies armed drones over the open ground. They are easy to bring down, but they will find you first.\n\n" +
@@ -390,8 +390,8 @@ namespace Shooter
                     },
                     new Step
                     {
-                        type = StepType.Reach, text = "Drive to the pickup point", radius = 7f, points = new[] { new Vector2(-150f, -140f) }, markerLabel = "PICKUP",
-                        radioOnStart = "All three are burning. Pickup is in the south-west. Go!",
+                        type = StepType.Reach, text = "Get to the pickup in the town square", radius = 9f, points = new[] { new Vector2(-300f, 110f) }, markerLabel = "PICKUP",
+                        radioOnStart = "All three are burning. Pickup is in the town, three hundred metres west past the village. Drive or fly, but go!",
                     },
                 },
             };
@@ -425,7 +425,8 @@ namespace Shooter
         /// <summary>Height of the forest floor at a map position.</summary>
         public static float GroundHeight(float x, float z)
         {
-            RaycastHit[] hits = Physics.RaycastAll(new Vector3(x, 80f, z), Vector3.down, 200f, ~0, QueryTriggerInteraction.Ignore);
+            // From well above the highest mountain, so high ground is found too.
+            RaycastHit[] hits = Physics.RaycastAll(new Vector3(x, 500f, z), Vector3.down, 700f, ~0, QueryTriggerInteraction.Ignore);
             foreach (RaycastHit hit in hits)
                 if (hit.collider.name == "Ground") return hit.point.y;
             return 0f;
@@ -518,7 +519,12 @@ namespace Shooter
         {
             ClearMission();
             if (MapManager.Instance != null) MapManager.Instance.Select(highlands ? MapManager.Highlands : maze ? MapManager.Maze : survival ? survivalMap : MapManager.Forest);
-            if (EnemySpawner.Instance != null) EnemySpawner.Instance.aroundPlayer = highlands;
+            if (EnemySpawner.Instance != null)
+            {
+                EnemySpawner.Instance.aroundPlayer = highlands;
+                // Land only: from the mountains in the west to the shore in the east.
+                EnemySpawner.Instance.playArea = new Rect(-580f, -250f, 720f, 840f);
+            }
             newMazeRecord = false;
             missionIndex = Mathf.Clamp(index, 0, missions.Length - 1);
             stepIndex = 0;
@@ -535,6 +541,7 @@ namespace Shooter
 
             Mission mission = Active;
             SetView(View.Playing);
+            SetAtmosphere(mission);
             if (LootManager.Instance != null) LootManager.Instance.SpawnCrates(maze ? 4 : survival ? 3 : 5);
             if (survival)
             {
@@ -552,6 +559,39 @@ namespace Shooter
             }
             Say(mission.radioOnStart);
             BeginStep();
+        }
+
+        /// <summary>Weather of each campaign mission, in order. The hour comes from the mission's own briefing line.</summary>
+        private static readonly Atmosphere.Weather[] CampaignWeather =
+        {
+            Atmosphere.Weather.Clear, Atmosphere.Weather.Clear, Atmosphere.Weather.Overcast,
+            Atmosphere.Weather.Rain, Atmosphere.Weather.Storm, Atmosphere.Weather.Fog,
+        };
+
+        /// <summary>Time of day and weather for the mission that is starting.</summary>
+        private void SetAtmosphere(Mission mission)
+        {
+            Atmosphere atmosphere = Atmosphere.Instance;
+            if (atmosphere == null) return;
+            // The maze is a timed run, so it always has the same plain daylight.
+            if (maze) atmosphere.ResetToDefault();
+            else if (highlands) atmosphere.Begin(HourIn(mission.location, 14.5f), Atmosphere.Weather.Clear, 0.5f, true);
+            else if (survival) atmosphere.Begin(17f, Atmosphere.Weather.Clear, 1f, true);
+            else atmosphere.Begin(HourIn(mission.location, 10f), CampaignWeather[missionIndex % CampaignWeather.Length], 1f, false);
+        }
+
+        /// <summary>Reads a time such as "19:20" out of a line of text; returns the fallback if there is none.</summary>
+        private static float HourIn(string text, float fallback)
+        {
+            if (string.IsNullOrEmpty(text)) return fallback;
+            for (int i = 2; i + 2 < text.Length; i++)
+            {
+                if (text[i] != ':' || !char.IsDigit(text[i - 2]) || !char.IsDigit(text[i - 1]) || !char.IsDigit(text[i + 1]) || !char.IsDigit(text[i + 2])) continue;
+                int hours = (text[i - 2] - '0') * 10 + (text[i - 1] - '0');
+                int minutes = (text[i + 1] - '0') * 10 + (text[i + 2] - '0');
+                if (hours < 24 && minutes < 60) return hours + minutes / 60f;
+            }
+            return fallback;
         }
 
         private void ClearMission()
@@ -1198,7 +1238,7 @@ namespace Shooter
             string[,] rows =
             {
                 { "Move / look", "W  A  S  D  /  mouse" }, { "Build wall, floor, ramp", "Q, then 1 / 2 / 3 and left click" }, { "Fire", "Left mouse button" }, { "Aim down sights", "Right mouse button (hold)" },
-                { "Reload", "R" }, { "Switch weapon", "1 - 5  /  mouse wheel" }, { "Melee strike", "V" }, { "Fit / remove scope", "T" }, { "Use killstreak reward", "H" }, { "Grenade", "G  (hold to aim, release)" }, { "Interact / plant charge", "E (hold)" },
+                { "Reload", "R" }, { "Switch weapon", "1 - 5  /  mouse wheel" }, { "Melee strike", "V" }, { "Fit / remove scope", "T" }, { "Flashlight / night vision", "L  /  N" }, { "Use killstreak reward", "H" }, { "Grenade", "G  (hold to aim, release)" }, { "Interact / plant charge", "E (hold)" },
                 { "Open crate / enter jeep / take boat", "F" }, { "Climb aboard a ship (from the water)", "E" }, { "Jeep: swap seat / brake", "X  /  Space" },
                 { "Sprint / swim faster", "Left Shift" }, { "Swim: dive / come up", "C  /  Space" }, { "Helicopter: steer / up / down", "Mouse  /  Space  /  C" }, { "Helicopter: cannon / rocket / sight", "Left mouse  /  R  /  right mouse" }, { "Crouch", "C or Left Ctrl (hold)" }, { "Jump", "Space" }, { "Pause", "Esc" },
             };

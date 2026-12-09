@@ -401,7 +401,7 @@ namespace Shooter
             agent.updateRotation = true;
             agent.speed = moveSpeed * 0.4f;
             shotsLeftInBurst = 0;
-            bool arrived = !agent.pathPending && (!agent.hasPath || agent.remainingDistance < 0.6f);
+            bool arrived = !agent.pathPending && (!agent.hasPath || agent.remainingDistance <= agent.stoppingDistance + 0.4f);
             if (!arrived || Time.time < nextPatrolTime) return;
             nextPatrolTime = Time.time + Random.Range(4f, 9f);
             agent.SetDestination(Scatter(post, 7f));
@@ -415,7 +415,8 @@ namespace Shooter
 
             Vector3 gap = investigatePoint - transform.position;
             gap.y = 0f;
-            if (gap.sqrMagnitude > 2.5f * 2.5f)
+            float reach = agent.stoppingDistance + 1.5f;
+            if (gap.sqrMagnitude > reach * reach)
             {
                 agent.updateRotation = true;
                 lookUntil = 0f;
@@ -466,7 +467,17 @@ namespace Shooter
                 if (flat.sqrMagnitude > 0.01f)
                     transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(flat), 10f * Time.deltaTime);
 
-                if (distance > preferredRange)
+                if (kind == Kind.Rocketeer && distance < 11f)
+                {
+                    // Too close for a rocket: back off to get room to fire.
+                    if (Time.time >= nextPathTime)
+                    {
+                        nextPathTime = Time.time + 0.6f;
+                        Vector3 away = transform.position - flat.normalized * 9f;
+                        if (NavMesh.SamplePosition(away, out NavMeshHit awayHit, 4f, NavMesh.AllAreas)) agent.SetDestination(awayHit.position);
+                    }
+                }
+                else if (distance > preferredRange)
                 {
                     if (Time.time >= nextPathTime)
                     {
@@ -519,7 +530,7 @@ namespace Shooter
         {
             if (Time.time - sightStartTime < reactionTime) return;
             // A rocket at arm's length would catch the soldier who fired it.
-            if (kind == Kind.Rocketeer && distance < 6f) return;
+            if (kind == Kind.Rocketeer && distance < 4f) return;
 
             if (shotsLeftInBurst == 0 && Time.time >= nextBurstTime)
             {

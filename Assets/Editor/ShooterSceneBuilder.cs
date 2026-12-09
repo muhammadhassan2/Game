@@ -1291,10 +1291,106 @@ public static class ShooterSceneBuilder
         gun.SetParent(t, false);
         gun.localPosition = new Vector3(0f, -1.1f, 3.4f);
         gunship.gun = gun;
+        MountHelicopterGuns(t, gun);
 
         GameObject prefab = PrefabUtility.SaveAsPrefabAsset(root, PrefabFolder + "/Gunship.prefab");
         Object.DestroyImmediate(root);
         return prefab.GetComponent<Helicopter>();
+    }
+
+    /// <summary>
+    /// The helicopter's guns, from two Asset Store packages: the heavy gun of "Fixed Machine Gun Turret"
+    /// (Leonardo Olivieri Carvalho) under the nose, without its ground stand, and a "PBR Machine Gun" (Ata Khani)
+    /// on each side of the cabin. The muzzle the helicopter fires from is moved to the tip of the nose gun.
+    /// </summary>
+    private static void MountHelicopterGuns(Transform heli, Transform muzzle)
+    {
+        const string turretFolder = "Assets/ThirdParty/FST/MachineGunTurret";
+        GameObject turret = AssetDatabase.LoadAssetAtPath<GameObject>(turretFolder + "/_MG_turret_portable.FBX");
+        if (turret != null)
+        {
+            Material metal = MaskedMaterial("MG_Turret", turretFolder + "/2_AlbedoTransparency.png", turretFolder + "/2_Normal.png", turretFolder + "/2_MetallicSmoothness.png");
+            Vector3 centre = new Vector3(0f, -1.22f, 2.75f);
+            MountedGun("Nose Gun", heli, turret, 1.7f, centre, n => n != "Stand", s => metal, out float half);
+            muzzle.localPosition = centre + new Vector3(0f, 0.03f, half + 0.05f);
+            // A short pylon joins the gun to the belly.
+            Part("Nose Gun Mount", heli, centre + new Vector3(0f, 0.2f, -0.25f), new Vector3(0.16f, 0.3f, 0.3f), GunMaterial("DarkGrey"));
+        }
+
+        const string gunFolder = "Assets/ThirdParty/AtaKhani/MachineGun";
+        GameObject machineGun = AssetDatabase.LoadAssetAtPath<GameObject>(gunFolder + "/Machine Gun.fbx");
+        if (machineGun != null)
+        {
+            Material body = MaskedMaterial("MG_Body", gunFolder + "/BaseMap_Gun.png", gunFolder + "/Normal_Gun.png", gunFolder + "/MaskMap_Gun.png");
+            Material scope = MaskedMaterial("MG_Scope", gunFolder + "/BaseMap_Scope.png", gunFolder + "/Normal_Scope.png", gunFolder + "/MaskMap_Scope.png");
+            for (int side = -1; side <= 1; side += 2)
+            {
+                // On the tip of the helicopter's own stub wing.
+                string label = side < 0 ? "Left" : "Right";
+                Vector3 centre = new Vector3(side * 1.98f, -0.4f, 0.25f);
+                MountedGun(label + " Side Gun", heli, machineGun, 1.5f, centre, null, s => s.Contains("Scope") ? scope : body, out _);
+            }
+        }
+    }
+
+    /// <summary>
+    /// Places a weapon model on a vehicle: barrel along the vehicle's forward, scaled to the given length,
+    /// with the middle of the model at localCentre. halfLength is the distance from there to the muzzle end.
+    /// </summary>
+    private static Transform MountedGun(string name, Transform parent, GameObject asset, float length, Vector3 localCentre,
+        Func<string, bool> keep, Func<string, Material> material, out float halfLength)
+    {
+        Transform root = new GameObject(name).transform;
+        root.SetParent(parent, false);
+        GameObject model = Object.Instantiate(asset, root);
+        model.name = name + " Model";
+        foreach (Collider collider in model.GetComponentsInChildren<Collider>()) Object.DestroyImmediate(collider);
+        foreach (Renderer renderer in model.GetComponentsInChildren<Renderer>())
+        {
+            if (keep != null && !keep(renderer.name))
+            {
+                Object.DestroyImmediate(renderer.gameObject);
+                continue;
+            }
+            Material[] materials = renderer.sharedMaterials;
+            for (int i = 0; i < materials.Length; i++) materials[i] = material(materials[i] != null ? materials[i].name : "");
+            renderer.sharedMaterials = materials;
+            renderer.shadowCastingMode = ShadowCastingMode.Off;
+        }
+
+        Bounds bounds = WorldBounds(model);
+        model.transform.localScale *= length / Mathf.Max(0.001f, bounds.size.z);
+        bounds = WorldBounds(model);
+        model.transform.position += root.position - bounds.center;
+        root.localPosition = localCentre;
+        halfLength = bounds.extents.z;
+        return root;
+    }
+
+    /// <summary>URP Lit material from a colour map, a normal map and a mask map (red = metallic, alpha = smoothness).</summary>
+    private static Material MaskedMaterial(string name, string colourPath, string normalPath, string maskPath)
+    {
+        // The packages ship 4K maps; on parts this small 2K looks the same and takes a quarter of the memory.
+        foreach (string path in new[] { colourPath, normalPath, maskPath })
+        {
+            TextureImporter importer = AssetImporter.GetAtPath(path) as TextureImporter;
+            if (importer != null && importer.maxTextureSize > 2048)
+            {
+                importer.maxTextureSize = 2048;
+                importer.SaveAndReimport();
+            }
+        }
+        Material material = MappedMaterial(name, colourPath, normalPath, null, 1f, 1f);
+        Texture2D mask = AssetDatabase.LoadAssetAtPath<Texture2D>(maskPath);
+        if (mask != null)
+        {
+            ConfigureTexture(maskPath, false, true);
+            material.SetTexture("_MetallicGlossMap", mask);
+            material.SetFloat("_SmoothnessTextureChannel", 0f);
+            material.EnableKeyword("_METALLICSPECGLOSSMAP");
+        }
+        EditorUtility.SetDirty(material);
+        return material;
     }
 
     /// <summary>
@@ -2383,6 +2479,9 @@ public static class ShooterSceneBuilder
     }
 
     /// <summary>Places a model so it rests on groundPosition, with one material and mesh colliders.</summary>
+    /// <summary>Which level of detail Prop keeps from models that carry several ("_LOD0" is the finest).</summary>
+    public static string PropDetail = "_LOD0";
+
     public static GameObject Prop(string modelPath, Material material, Transform parent, Vector3 groundPosition, float yaw, float scale,
         bool withColliders = true, Vector3? extraEuler = null)
     {
@@ -2410,7 +2509,9 @@ public static class ShooterSceneBuilder
         foreach (Transform child in prop.GetComponentsInChildren<Transform>(true))
         {
             if (child == null || child == prop.transform) continue;
-            if (child.name.Contains("_LOD") && !child.name.EndsWith("_LOD0")) Object.DestroyImmediate(child.gameObject);
+            if (child.name.Contains("_LOD") && !child.name.EndsWith(PropDetail)) Object.DestroyImmediate(child.gameObject);
+            // Rigging helpers that some model files carry along are not part of the object.
+            else if (child.name.StartsWith("wdg_")) Object.DestroyImmediate(child.gameObject);
         }
 
         foreach (Renderer renderer in prop.GetComponentsInChildren<Renderer>())

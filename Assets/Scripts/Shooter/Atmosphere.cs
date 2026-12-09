@@ -28,6 +28,15 @@ namespace Shooter
         /// <summary>The weather changes by itself every few minutes (long modes).</summary>
         public bool changingWeather;
 
+        [Header("How bright the night is")]
+        public Color nightSky = new Color(0.3f, 0.38f, 0.6f);
+        public Color nightEquator = new Color(0.2f, 0.25f, 0.4f);
+        public Color nightGround = new Color(0.09f, 0.1f, 0.15f);
+        public float moonIntensity = 0.9f;
+        public float nightSkyExposure = 0.16f;
+        public float flashlightIntensity = 160f;
+        public float nightVisionExposure = 3f;
+
         public bool FlashlightOn { get; private set; }
         public bool NightVisionOn { get; private set; }
 
@@ -202,23 +211,23 @@ namespace Shooter
                 else
                 {
                     sun.color = new Color(0.55f, 0.66f, 1f);
-                    sun.intensity = 0.55f * Mathf.SmoothStep(0f, 1f, -sunHeight / 0.3f) * overcast + flash * 2.5f;
+                    sun.intensity = moonIntensity * Mathf.SmoothStep(0f, 1f, -sunHeight / 0.3f) * (1f - 0.4f * cloud) + flash * 2.5f;
                 }
             }
 
             // Ambient light: blue and faint at night, and a little extra through night-vision goggles.
-            float dim = 1f - 0.35f * cloud;
+            float dim = 1f - 0.35f * cloud * day - 0.15f * cloud;
             float boost = flash * 0.5f + (NightVisionOn ? 0.05f * darkness : 0f);
             Color lift = new Color(boost, boost, boost, 0f);
-            RenderSettings.ambientSkyColor = Color.Lerp(new Color(0.15f, 0.19f, 0.31f), baseAmbientSky, day) * dim + lift;
-            RenderSettings.ambientEquatorColor = Color.Lerp(new Color(0.095f, 0.12f, 0.2f), baseAmbientEquator, day) * dim + lift;
-            RenderSettings.ambientGroundColor = Color.Lerp(new Color(0.04f, 0.048f, 0.07f), baseAmbientGround, day) * dim + lift;
-            RenderSettings.reflectionIntensity = Mathf.Lerp(0.15f, 1f, day) * (1f - 0.4f * cloud);
+            RenderSettings.ambientSkyColor = Color.Lerp(nightSky, baseAmbientSky, day) * dim + lift;
+            RenderSettings.ambientEquatorColor = Color.Lerp(nightEquator, baseAmbientEquator, day) * dim + lift;
+            RenderSettings.ambientGroundColor = Color.Lerp(nightGround, baseAmbientGround, day) * dim + lift;
+            RenderSettings.reflectionIntensity = Mathf.Lerp(0.2f, 1f, day) * (1f - 0.4f * cloud);
 
             if (sky != null)
             {
                 if (sky.HasProperty("_Exposure"))
-                    sky.SetFloat("_Exposure", baseExposure * Mathf.Lerp(0.11f, 1f, day) * (1f - 0.5f * cloud) + flash * 0.4f);
+                    sky.SetFloat("_Exposure", baseExposure * Mathf.Lerp(nightSkyExposure, 1f, day) * (1f - 0.5f * cloud) + flash * 0.4f);
                 if (sky.HasProperty("_Tint"))
                 {
                     Color tint = Color.Lerp(new Color(0.26f, 0.33f, 0.52f), new Color(0.5f, 0.5f, 0.5f), day);
@@ -234,7 +243,7 @@ namespace Shooter
                 MapManager maps = MapManager.Instance;
                 float density = maps != null && maps.Current < maps.fogDensity.Length ? maps.fogDensity[maps.Current] : baseFogDensity;
                 Color colour = maps != null && maps.Current < maps.fogColour.Length ? maps.fogColour[maps.Current] : baseFogColour;
-                Color night = new Color(colour.r * 0.11f, colour.g * 0.13f, colour.b * 0.2f);
+                Color night = new Color(colour.r * 0.14f, colour.g * 0.17f, colour.b * 0.27f);
                 RenderSettings.fogDensity = density * fogScale;
                 RenderSettings.fogColor = Color.Lerp(night, colour, day) * (1f - 0.3f * cloud) + new Color(flash, flash, flash, 0f) * 0.3f;
             }
@@ -402,17 +411,21 @@ namespace Shooter
                 if (player == null || player.cameraPivot == null) { FlashlightOn = false; return; }
                 GameObject lightObject = new GameObject("Flashlight");
                 lightObject.transform.SetParent(player.cameraPivot, false);
-                lightObject.transform.localPosition = new Vector3(0.12f, -0.1f, 0.15f);
+                // Out past the muzzle, so the beam does not light up the player's own weapon.
+                lightObject.transform.localPosition = new Vector3(0f, -0.05f, 1.05f);
                 flashlight = lightObject.AddComponent<Light>();
                 flashlight.type = LightType.Spot;
                 flashlight.color = new Color(1f, 0.96f, 0.86f);
-                flashlight.range = 42f;
-                flashlight.spotAngle = 54f;
-                flashlight.innerSpotAngle = 26f;
-                flashlight.intensity = 38f;
+                flashlight.range = 48f;
+                flashlight.spotAngle = 58f;
+                flashlight.innerSpotAngle = 30f;
                 flashlight.shadows = LightShadows.None;
             }
-            if (flashlight != null) flashlight.enabled = FlashlightOn;
+            if (flashlight != null)
+            {
+                flashlight.enabled = FlashlightOn;
+                flashlight.intensity = flashlightIntensity;
+            }
         }
 
         private void SetNightVision(bool on)
@@ -427,9 +440,8 @@ namespace Shooter
                 nightVision.priority = 50f;
                 VolumeProfile profile = ScriptableObject.CreateInstance<VolumeProfile>();
                 ColorAdjustments colour = profile.Add<ColorAdjustments>(true);
-                colour.postExposure.Override(2.7f);
-                colour.saturation.Override(-100f);
-                colour.colorFilter.Override(new Color(0.3f, 1f, 0.38f));
+                colour.postExposure.Override(nightVisionExposure);
+                colour.colorFilter.Override(new Color(0.12f, 1f, 0.18f));
                 colour.contrast.Override(12f);
                 Vignette vignette = profile.Add<Vignette>(true);
                 vignette.intensity.Override(0.5f);

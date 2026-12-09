@@ -80,6 +80,107 @@ public static class HighlandsStructures
         BuildSurveyPost(Root("Survey Post", all));
         BuildFarm(Root("Farm", all));
         BuildFort(Root("Hill Fort", all));
+        BuildExtras(Root("Extras", all));
+    }
+
+    // ---------- Poly Haven props from the Downloads folder: fire pits, cannons, fuel cans, boulders, paving ----------
+
+    private static void Item(Transform parent, string id, int site, float offsetX, float offsetZ, float yaw, float scale, bool solid = true)
+    {
+        float x = Sites[site, 0] + offsetX, z = Sites[site, 1] + offsetZ;
+        string path = Models + "/" + id + "/" + id + ".fbx";
+        LighterMesh(path);
+        // Finely modelled props get simple box colliders: exact ones would cost far more than they are worth.
+        bool boxes = solid && id == "cannon_01";
+        GameObject item = ShooterSceneBuilder.Prop(path, ShooterSceneBuilder.ModelMaterial(id), parent,
+            new Vector3(x, Height(x, z), z), yaw, scale, solid && !boxes);
+        if (item != null && boxes) BoxColliders(item);
+    }
+
+    /// <summary>Asks Unity to make lower-detail versions of a dense model, which it then shows at a distance.</summary>
+    private static void LighterMesh(string path)
+    {
+        UnityEditor.ModelImporter importer = UnityEditor.AssetImporter.GetAtPath(path) as UnityEditor.ModelImporter;
+        if (importer == null || (importer.isReadable && importer.generateMeshLods)) return;
+        importer.isReadable = true;
+        importer.generateMeshLods = true;
+        importer.SaveAndReimport();
+    }
+
+    private static void BoxColliders(GameObject item)
+    {
+        foreach (Renderer renderer in item.GetComponentsInChildren<Renderer>())
+            renderer.gameObject.AddComponent<BoxCollider>();
+    }
+
+    private static void Paving(Transform parent, Material stones, int site, float offsetX, float offsetZ, float width, float depth, float yaw)
+    {
+        float x = Sites[site, 0] + offsetX, z = Sites[site, 1] + offsetZ;
+        GameObject slab = Box("Paving", parent, new Vector3(x, Height(x, z) + 0.02f, z), new Vector3(width, 0.14f, depth), stones, 2.5f);
+        slab.transform.rotation = Quaternion.Euler(0f, yaw, 0f);
+    }
+
+    private static void BuildExtras(Transform t)
+    {
+        // Cobbles in the town square, on the harbour quay and round the village well.
+        Material stones = ShooterSceneBuilder.TextureMaterial("multicolored_pebble_floor", new Color(0.9f, 0.9f, 0.88f));
+        Paving(t, stones, Town, 0f, 0f, 30f, 20f, 0f);
+        Paving(t, stones, Harbour, 12f, 0f, 14f, 34f, 0f);
+        Paving(t, stones, Village, 0f, 0f, 13f, 13f, 30f);
+
+        // Camp fires.
+        Item(t, "stone_fire_pit", Village, 7f, -7f, 0f, 1f);
+        Item(t, "stone_fire_pit", Outpost, 0f, 3f, 40f, 1f);
+        Item(t, "stone_fire_pit", Fort, -2f, -7f, 80f, 1f);
+        Item(t, "stone_fire_pit", Farm, -3f, -3f, 10f, 1f);
+        Item(t, "stone_fire_pit", Town, -14f, 1f, 120f, 1f);
+
+        // Old cannons: a battery on the quay facing the sea, and a pair covering the fort gate.
+        Item(t, "cannon_01", Harbour, 17f, 10f, 90f, 1f);
+        Item(t, "cannon_01", Harbour, 17f, -10f, 90f, 1f);
+        Item(t, "cannon_01", Fort, -9f, -17f, 180f, 1f);
+        Item(t, "cannon_01", Fort, 9f, -17f, 180f, 1f);
+        Item(t, "cannon_01", Town, 0f, 6f, 180f, 1f);
+
+        // Fuel and oil by the sheds.
+        float[,] cans =
+        {
+            { Town, -24f, -30f }, { Town, -23f, -31.2f }, { Town, 31f, -33f }, { Town, 5f, 34f },
+            { Harbour, 2f, 5f }, { Harbour, 3f, -6f }, { Harbour, 2.6f, -7.2f },
+            { Farm, 5f, -1f }, { Fort, 8f, -3f }, { Fort, 7f, -4f }, { Outpost, 3f, -6f }, { Village, 9f, 3f }, { Survey, -1f, 1f },
+        };
+        for (int i = 0; i < cans.GetLength(0); i++)
+            Item(t, i % 3 == 2 ? "oil_tin" : "metal_jerrycan", (int)cans[i, 0], cans[i, 1], cans[i, 2], i * 47f, 1f, false);
+
+        // Boulders on the slopes and by the tracks: cover in the open, and something for the eye on the mountainsides.
+        string boulder = ShooterSceneBuilder.PH + "/Nature/namaqualand_boulder_02";
+        Material rock = ShooterSceneBuilder.PbrMaterial("Nature_namaqualand_boulder_02", boulder, "namaqualand_boulder_02", new Color(0.82f, 0.8f, 0.76f));
+        rock.enableInstancing = true;
+        TerrainData data = ground.terrainData;
+        Vector3 corner = ground.transform.position;
+        System.Random random = new System.Random(61);
+        int placed = 0;
+        LighterMesh(boulder + "/namaqualand_boulder_02.fbx");
+        for (int attempt = 0; attempt < 4000 && placed < 34; attempt++)
+        {
+            float x = HighlandsBuilder.PlayWest + 8f + (float)random.NextDouble() * (HighlandsBuilder.CoastX - 20f - HighlandsBuilder.PlayWest);
+            float z = HighlandsBuilder.PlaySouth + 8f + (float)random.NextDouble() * (HighlandsBuilder.PlayNorth - HighlandsBuilder.PlaySouth - 16f);
+            float yaw = (float)random.NextDouble() * 360f, size = 1.2f + (float)random.NextDouble() * 1.8f;
+            if (x * x + z * z < 30f * 30f) continue;
+            float steep = data.GetSteepness((x - corner.x) / data.size.x, (z - corner.z) / data.size.z);
+            if (steep < 6f || steep > 34f) continue;
+            bool inSettlement = false;
+            for (int site = 0; site < Sites.GetLength(0) && !inSettlement; site++)
+            {
+                float dx = x - Sites[site, 0], dz = z - Sites[site, 1], keep = Sites[site, 2] + 8f;
+                inSettlement = dx * dx + dz * dz < keep * keep;
+            }
+            if (inSettlement) continue;
+            GameObject stone = ShooterSceneBuilder.Prop(boulder + "/namaqualand_boulder_02.fbx", rock, t, new Vector3(x, Height(x, z) - 0.25f * size, z), yaw, size, false);
+            if (stone == null) continue;
+            BoxColliders(stone);
+            placed++;
+        }
     }
 
     // ---------- Kit ----------

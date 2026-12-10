@@ -628,14 +628,12 @@ public static class ShooterSceneBuilder
         pistolMuzzle.SetParent(pistol, false);
         pistolMuzzle.localPosition = new Vector3(0f, pistolExtents.y * 0.6f, pistolExtents.z);
 
-        // Marksman rifle: Poly Haven scanned bolt-action rifle, barrel along -X in the file.
-        // The scope and the cloth wrap on the stock use the model's second ("accesories") texture set.
-        Material marksmanMat = ModelMaterial("bolt_action_rifle_7_62");
-        Transform marksman = ViewModel("Marksman Rifle", cam.transform, PH + "/Models/bolt_action_rifle_7_62/bolt_action_rifle_7_62.fbx",
-            new Vector3(0f, 90f, 0f), 1f, marksmanMat, n => !n.Contains("bullet"), out Vector3 marksmanExtents, MarksmanExtras);
+        // Marksman rifle: the user's own sniper rifle model (scope, bipod, box magazine), barrel along -X in the file.
+        // Its parts are coloured by material name (see GunMaterial).
+        Transform marksman = ViewModel("Marksman Rifle", cam.transform, SniperPath, SniperEuler, SniperScale, null, null, out Vector3 marksmanExtents);
         Transform marksmanMuzzle = new GameObject("Muzzle").transform;
         marksmanMuzzle.SetParent(marksman, false);
-        marksmanMuzzle.localPosition = new Vector3(0f, marksmanExtents.y * 0.55f, marksmanExtents.z);
+        marksmanMuzzle.localPosition = new Vector3(0f, marksmanExtents.y * 0.43f, marksmanExtents.z);
 
         // AK-74M: "AK-74 HDRP" from the Unity Asset Store (Creation Wasteland), real size, barrel along +Z.
         Transform ak = ViewModel("AK", cam.transform, Ak74Path, Vector3.zero, 1f, Ak74Material(), n => n != "mag_elevator", out Vector3 akExtents);
@@ -674,7 +672,7 @@ public static class ShooterSceneBuilder
             new WeaponController.Weapon
             {
                 displayName = "Marksman Rifle", model = marksman, muzzle = marksmanMuzzle,
-                hipPosition = new Vector3(0.14f, -marksmanExtents.y - 0.05f, 0.56f),
+                hipPosition = new Vector3(0.14f, -marksmanExtents.y - 0.01f, 0.56f),
                 adsPosition = new Vector3(0f, -marksmanExtents.y + marksmanSightRaise, 0.52f),
                 ejectPosition = new Vector3(0.03f, marksmanExtents.y * 0.5f, -0.1f),
                 automatic = false, heavySound = true, shotPitch = 1f, damage = 95f, headshotMultiplier = 2.5f, fireRate = 1.3f, magazineSize = 5, reserveAmmo = 30,
@@ -709,8 +707,8 @@ public static class ShooterSceneBuilder
             new Vector3(-0.055f, -0.07f, 0.09f), supportFingers, supportBack);
         AddGrips(weapons.weapons[1], new Vector3(0.018f, -0.1f, -0.135f), triggerFingers, triggerBack,
             new Vector3(-0.06f, -0.09f, -0.1f), new Vector3(0.75f, 0.25f, 0.6f), new Vector3(-0.55f, -0.45f, 0.7f));
-        AddGrips(weapons.weapons[2], new Vector3(0.02f, -0.085f, -0.4f), new Vector3(0f, 0.15f, 1f), triggerBack,
-            new Vector3(-0.055f, -0.085f, -0.04f), supportFingers, supportBack);
+        AddGrips(weapons.weapons[2], new Vector3(0.02f, -0.045f, -0.31f), new Vector3(0f, 0.15f, 1f), triggerBack,
+            new Vector3(-0.055f, -0.005f, 0.06f), supportFingers, supportBack);
         AddGrips(weapons.weapons[3], new Vector3(0.02f, -0.1f, -0.2f), triggerFingers, triggerBack,
             new Vector3(-0.055f, -0.03f, 0.2f), supportFingers, supportBack);
         AddGrips(weapons.weapons[4], new Vector3(0.01f, -0.13f, -0.02f), triggerFingers, triggerBack,
@@ -738,12 +736,10 @@ public static class ShooterSceneBuilder
         weapons.weapons[1].magazineOutOffset = new Vector3(-0.03f, -0.24f, -0.04f);
         weapons.weapons[1].magazineHandOffset = new Vector3(-0.03f, -0.07f, -0.02f);
 
-        // The bolt-action rifle is fed from above with a clip of rounds, which only shows while loading.
-        weapons.weapons[2].magazine = Part("Clip", marksman, new Vector3(0f, marksmanExtents.y * 0.75f, -0.14f), new Vector3(0.014f, 0.022f, 0.07f),
-            FlatMaterial("Brass", new Color(0.78f, 0.6f, 0.25f), 0.7f, 0.9f));
-        weapons.weapons[2].magazineOutOffset = new Vector3(-0.16f, -0.22f, -0.02f);
-        weapons.weapons[2].magazineHandOffset = new Vector3(-0.03f, 0.0f, -0.05f);
-        weapons.weapons[2].hideMagazineAtRest = true;
+        // The sniper rifle has its own box magazine.
+        foreach (Transform part in marksman.GetComponentsInChildren<Transform>(true))
+            if (part.name == "Magazine") weapons.weapons[2].magazine = part;
+        weapons.weapons[2].magazineOutOffset = new Vector3(-0.05f, -0.26f, 0.01f);
 
         foreach (WeaponController.Weapon weapon in weapons.weapons)
             if (weapon.magazine != null)
@@ -922,8 +918,7 @@ public static class ShooterSceneBuilder
         Color weaponGlow = new Color(1f, 1f, 1f);
         loot.weaponPrefabs[2] = BuildPickupPrefab("Pickup_Marksman", Pickup.Type.Weapon, weaponGlow, visual =>
         {
-            ViewModel("Marksman Rifle", visual, PH + "/Models/bolt_action_rifle_7_62/bolt_action_rifle_7_62.fbx", new Vector3(0f, 90f, 0f), 1f,
-                ModelMaterial("bolt_action_rifle_7_62"), n => !n.Contains("bullet"), out _, MarksmanExtras);
+            ViewModel("Marksman Rifle", visual, SniperPath, SniperEuler, SniperScale, null, null, out _);
         });
         loot.weaponPrefabs[3] = BuildPickupPrefab("Pickup_AK", Pickup.Type.Weapon, weaponGlow, visual =>
         {
@@ -2399,8 +2394,18 @@ public static class ShooterSceneBuilder
     }
 
     /// <summary>Dark, realistic replacements for the flat toon colours on the rifle model.</summary>
+    private const string SniperPath = "Assets/ThirdParty/UserModels/SniperRifle/sniper_rifle.fbx";
+    private const float SniperScale = 0.85f;
+    private static readonly Vector3 SniperEuler = new Vector3(0f, 90f, 0f);
+
     private static Material GunMaterial(string sourceName)
     {
+        // The sniper rifle's own materials.
+        if (sourceName.Contains("Stock_Polymer")) return FlatMaterial("Sniper_Stock", new Color(0.33f, 0.37f, 0.25f), 0.35f);
+        if (sourceName.Contains("Black_Anodized")) return FlatMaterial("Sniper_Black", new Color(0.055f, 0.055f, 0.06f), 0.5f, 0.6f);
+        if (sourceName.Contains("Gunmetal")) return FlatMaterial("Sniper_Gunmetal", new Color(0.13f, 0.13f, 0.14f), 0.62f, 0.85f);
+        if (sourceName.Contains("Rubber")) return FlatMaterial("Sniper_Rubber", new Color(0.03f, 0.03f, 0.03f), 0.15f);
+        if (sourceName.Contains("Lens")) return FlatMaterial("Sniper_Lens", new Color(0.1f, 0.2f, 0.45f), 0.95f, 0.9f);
         if (sourceName.Contains("Wood")) return FlatMaterial("Gun_Wood", new Color(0.33f, 0.19f, 0.09f), 0.35f);
         if (sourceName.Contains("DarkGrey")) return FlatMaterial("Gun_Black", new Color(0.035f, 0.035f, 0.04f), 0.55f, 0.6f);
         if (sourceName.Contains("Grey2")) return FlatMaterial("Gun_Steel", new Color(0.09f, 0.09f, 0.1f), 0.6f, 0.8f);
